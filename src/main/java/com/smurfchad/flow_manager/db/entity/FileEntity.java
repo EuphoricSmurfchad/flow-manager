@@ -11,7 +11,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 @Entity
-@Table(name = "file_to_convert")
+@Table(name = "file_entity")
 @NoArgsConstructor
 @Getter
 @Setter
@@ -21,7 +21,7 @@ public class FileEntity {
     @Column(name = "event_id", nullable = false, unique = true)
     private UUID eventId;
 
-    @Column(name = "url", nullable = false)
+    @Column(name = "url")
     private String url;
 
     @Column(name = "status")
