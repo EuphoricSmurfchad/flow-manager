@@ -1,18 +1,20 @@
 package com.smurfchad.flow_manager.service;
 
+import java.io.FileNotFoundException;
 import java.util.UUID;
 
-import org.springframework.http.HttpStatus;
+
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
+
 
 import com.smurfchad.flow_manager.db.entity.FileEntity;
 import com.smurfchad.flow_manager.db.entity.FileStatus;
 import com.smurfchad.flow_manager.db.entity.Inbox;
 import com.smurfchad.flow_manager.db.repository.FileEntityRepository;
 import com.smurfchad.flow_manager.db.repository.InboxRepository;
+import com.smurfchad.flow_manager.exception.FileNotFoundCustomException;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -32,7 +34,7 @@ public class FileResponseService {
                         return;
                 }
                 FileEntity fileEntity = fileEntityRepository.findById(id)
-                                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+                                .orElseThrow(() -> new FileNotFoundCustomException("Файл не найден"));
                 if (!fileEntity.getFileStatus().equals(FileStatus.PROCESSING)) {
                         log.info("Событие уже было обработано");
                         return;
@@ -43,6 +45,7 @@ public class FileResponseService {
                 Inbox inbox = new Inbox();
                 inbox.setEventId(id);
                 inboxRepository.save(inbox);
+                log.info("Ивент {} сохранен в inbox", id);
         }
 
 }

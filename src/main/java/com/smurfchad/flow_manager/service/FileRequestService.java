@@ -63,7 +63,7 @@ public class FileRequestService {
             return;
         }
         List<Outbox> processedEvents = events.stream()
-                .peek(event -> send(event))
+                .peek(this::send)
                 .peek(event -> event.setPublishedAt(LocalDateTime.now()))
                 .toList();
         outboxRepository.saveAll(processedEvents);

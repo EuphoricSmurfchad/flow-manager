@@ -6,12 +6,10 @@ import java.util.UUID;
 
 import org.springframework.beans.factory.annotation.Value;
 
-import org.springframework.http.HttpStatus;
-
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
-import org.springframework.web.server.ResponseStatusException;
+
 import org.springframework.web.util.UriComponentsBuilder;
 
 import com.smurfchad.flow_manager.db.entity.FileEntity;
@@ -19,6 +17,9 @@ import com.smurfchad.flow_manager.db.entity.FileEntity;
 import com.smurfchad.flow_manager.db.repository.FileEntityRepository;
 
 import com.smurfchad.flow_manager.dto.FileEntityDto;
+import com.smurfchad.flow_manager.exception.EmptyFileException;
+import com.smurfchad.flow_manager.exception.FileNotFoundCustomException;
+import com.smurfchad.flow_manager.exception.UploadToMinioException;
 
 import io.minio.MinioClient;
 import io.minio.PutObjectArgs;
@@ -48,7 +49,7 @@ public class FileService {
 
     public FileEntityDto uploadFile(MultipartFile file) {
         if (file.isEmpty()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+            throw new EmptyFileException("Пустой файл");
         }
         UUID fileId = UUID.randomUUID();
         String objectName = fileId + "-" + file.getOriginalFilename();
@@ -75,14 +76,14 @@ public class FileService {
                     .toUriString();
         } catch (Exception e) {
             log.error("Ошибка при загрузке файла", e);
-            throw new RuntimeException(e);
+            throw new UploadToMinioException(e);
         }
     }
 
     @Transactional(readOnly = true)
     public FileEntityDto getFileEntityDto(UUID id) {
         FileEntity entity = fileEntityRepository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+                .orElseThrow(() -> new FileNotFoundCustomException("Файл не найден"));
         return new FileEntityDto(
                 entity.getEventId(),
                 entity.getConvertUrl(),
