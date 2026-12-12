@@ -2,10 +2,10 @@ package com.smurfchad.flow_manager.event;
 
 import java.util.UUID;
 
-public record FileConversionSuccessEvent(
-    UUID outboxId,
+public record FileConversionResponseEvent(
     UUID eventId,
-    String url
+    String url,
+    boolean isDone
 ) {
-    
+
 }

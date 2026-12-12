@@ -2,47 +2,47 @@ package com.smurfchad.flow_manager.service;
 
 import java.util.UUID;
 
-import org.springframework.http.HttpStatusCode;
+import org.springframework.http.HttpStatus;
+
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import com.smurfchad.flow_manager.db.entity.FileEntity;
 import com.smurfchad.flow_manager.db.entity.FileStatus;
+import com.smurfchad.flow_manager.db.entity.Inbox;
 import com.smurfchad.flow_manager.db.repository.FileEntityRepository;
-import com.smurfchad.flow_manager.dto.FileEntityDto;
+import com.smurfchad.flow_manager.db.repository.InboxRepository;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
 @Service
+@Slf4j
 @RequiredArgsConstructor
 public class FileResponseService {
 
-    private final FileEntityRepository repository;
+        private final FileEntityRepository fileEntityRepository;
+        private final InboxRepository inboxRepository;
 
-    @Transactional
-    public FileEntityDto updateFileEntityFailEvent(UUID id) {
-        FileEntity fileEntity = repository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatusCode.valueOf(404)));
-        fileEntity.setFileStatus(FileStatus.FAIL);
-        fileEntity.setUrl(null);
-        repository.save(fileEntity);
-        return new FileEntityDto(
-                fileEntity.getEventId(),
-                null,
-                fileEntity.getFileStatus());
-    }
-
-    public FileEntityDto updateFileEntitySuccessEvent(UUID id, String url) {
-        FileEntity fileEntity = repository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatusCode.valueOf(404)));
-        fileEntity.setFileStatus(FileStatus.SUCCESS);
-        fileEntity.setUrl(url);
-        repository.save(fileEntity);
-        return new FileEntityDto(
-                fileEntity.getEventId(),
-                fileEntity.getUrl(),
-                fileEntity.getFileStatus());
-    }
+        @Transactional
+        public void updateFileEntitySuccessEvent(UUID id, String url, boolean isDone) {
+                if (inboxRepository.existsByEventId(id)) {
+                        log.info("Найден ивент в таблице inbox с id {}", id);
+                        return;
+                }
+                FileEntity fileEntity = fileEntityRepository.findById(id)
+                                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+                if (!fileEntity.getFileStatus().equals(FileStatus.PROCESSING)) {
+                        log.info("Событие уже было обработано");
+                        return;
+                }
+                fileEntity.setFileStatus(isDone ? FileStatus.SUCCESS : FileStatus.FAIL);
+                fileEntity.setConvertUrl(isDone ? url : null);
+                fileEntityRepository.save(fileEntity);
+                Inbox inbox = new Inbox();
+                inbox.setEventId(id);
+                inboxRepository.save(inbox);
+        }
 
 }
