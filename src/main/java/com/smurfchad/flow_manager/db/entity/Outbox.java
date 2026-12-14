@@ -38,19 +38,13 @@ public class Outbox {
     private LocalDateTime publishedAt;
 
     private int retryCount = 0;
+
+    @Column(name = "status")
     private OutboxStatus status = OutboxStatus.NEW;
-    private static final int MAX_RETRIES = 3;
     
-    public void markPublished(LocalDateTime now) {
-        this.status = OutboxStatus.PUBLISHED;
-        this.publishedAt = now;
+    public void incrementRetryCount(){
+        retryCount++;
     }
 
-    public void markFailed() {
-        this.retryCount++;
-        if (this.retryCount >= MAX_RETRIES) {
-            this.status = OutboxStatus.FAILED;
-        }
-    }
 
 }
