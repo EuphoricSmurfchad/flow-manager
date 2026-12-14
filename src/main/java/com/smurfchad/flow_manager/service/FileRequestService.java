@@ -42,7 +42,7 @@ public class FileRequestService {
         return entity;
     }
 
-    @Transactional(readOnly = true)
+    @Transactional
     public List<Outbox> findAllByStatusNew() {
         return outboxRepository.findAllByStatusNew();
     }

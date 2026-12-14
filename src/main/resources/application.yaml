@@ -1,3 +1,5 @@
+server:
+  port: 0
 spring:
   application:
     name: flow-manager
@@ -43,9 +45,6 @@ minio:
   bucket: ${MINIO_BUCKET:bucket}
   access-key: ${MINIO_ACCESS_KEY:minioadmin}
   secret-key: ${MINIO_SECRET_KEY:minioadmin}
-
-server:
-  port: 8080
 
 app:
   kafka:
