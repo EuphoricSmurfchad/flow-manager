@@ -1,21 +1,21 @@
-package com.smurfchad.flow_manager.service;
+package com.smurfchad.flow_manager.producer;
 
 import java.util.List;
 import java.util.concurrent.TimeUnit;
 
 import org.springframework.scheduling.annotation.Scheduled;
-import org.springframework.stereotype.Service;
+import org.springframework.stereotype.Component;
 
 import com.smurfchad.flow_manager.db.entity.Outbox;
-import com.smurfchad.flow_manager.producer.FileConversionRequestProducer;
+import com.smurfchad.flow_manager.service.FileRequestService;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
-@Service
+@Component
 @RequiredArgsConstructor
 @Slf4j
-public class ScheduledService {
+public class Scheduler {
 
     private final FileRequestService service;
     private final FileConversionRequestProducer producer;
@@ -29,17 +29,17 @@ public class ScheduledService {
         for (Outbox event : events) {
             try {
                 producer.send(event).get(5, TimeUnit.SECONDS);
-                service.markPublished(event);;
+                service.markPublished(event.getOutboxId());
                 log.info("Событие с id {} отправлено", event.getEventId());
             } catch (Exception e) {
-                log.error("Ошибка отправки в outbox, id = {}, попытка",
+                log.error("Ошибка отправки в outbox, id = {}, попытка {}",
                         event.getEventId(),
                         event.getRetryCount() + 1,
                         e);
-                service.markFailed(event);;
+                service.markFailed(event.getOutboxId());
+                ;
             }
         }
-        service.saveAll(events);
 
     }
 

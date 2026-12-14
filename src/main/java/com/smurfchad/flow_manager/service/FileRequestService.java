@@ -13,6 +13,7 @@ import com.smurfchad.flow_manager.db.entity.Outbox;
 import com.smurfchad.flow_manager.db.entity.OutboxStatus;
 import com.smurfchad.flow_manager.db.repository.FileEntityRepository;
 import com.smurfchad.flow_manager.db.repository.OutboxRepository;
+import com.smurfchad.flow_manager.exception.OutboxNotFoundException;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -47,22 +48,26 @@ public class FileRequestService {
     }
 
     @Transactional
-    public void markPublished(Outbox outbox) {
+    public void markPublished(UUID id) {
+        Outbox outbox = outboxRepository.findById(id)
+                .orElseThrow(() -> new OutboxNotFoundException("Outbox не найден"));
         outbox.setStatus(OutboxStatus.PUBLISHED);
         outbox.setPublishedAt(LocalDateTime.now());
+        outboxRepository.save(outbox);
     }
 
     @Transactional
-    public void markFailed(Outbox outbox) {
+    public void markFailed(UUID id) {
+        Outbox outbox = outboxRepository.findById(id)
+                .orElseThrow(() -> new OutboxNotFoundException("Outbox не найден"));
         outbox.incrementRetryCount();
         if (outbox.getRetryCount() >= 5) {
             outbox.setStatus(OutboxStatus.FAILED);
+        } else {
+            outbox.setStatus(OutboxStatus.IN_PROGRESS);
         }
+        outboxRepository.save(outbox);
     }
 
-    @Transactional
-    public void saveAll(List<Outbox> events){
-        outboxRepository.saveAll(events);
-    }
 
 }

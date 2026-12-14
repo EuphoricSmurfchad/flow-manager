@@ -37,4 +37,10 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(500).body(new ExceptionResponse(e.getMessage()));
     }
 
+    @ExceptionHandler(OutboxNotFoundException.class)
+    public ResponseEntity<ExceptionResponse> handleOutboxNotFoundException(OutboxNotFoundException e){
+        log.error("Пойман OutboxNotFoundException, ", e.getCause());
+        return ResponseEntity.status(404).body(new ExceptionResponse(e.getMessage()));
+    }
+
 }
