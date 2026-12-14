@@ -7,22 +7,34 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 import com.smurfchad.flow_manager.dto.ExceptionResponse;
 
+import lombok.extern.slf4j.Slf4j;
+
 @RestControllerAdvice
+@Slf4j
 public class GlobalExceptionHandler {
 
     @ExceptionHandler(FileNotFoundCustomException.class)
     public ResponseEntity<ExceptionResponse> handleFileNotFoundException(FileNotFoundCustomException e){
+        log.error("Пойман FileNotFoundCustomException, ", e.getCause());
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(new ExceptionResponse(e.getMessage()));
     }
-
+    
     @ExceptionHandler(UploadToMinioException.class)
     public ResponseEntity<ExceptionResponse> handleUploadToMinioException(UploadToMinioException e){
+        log.error("Пойман UploadToMinioException, ", e.getCause());
+        return ResponseEntity.status(500).build();
+    }
+    
+    @ExceptionHandler(EmptyFileException.class)
+    public ResponseEntity<ExceptionResponse> handleEmptyFileException(EmptyFileException e){
+        log.error("Пойман EmptyFileException, ", e.getCause());
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(new ExceptionResponse(e.getCause().getMessage()));
     }
 
-    @ExceptionHandler(EmptyFileException.class)
-    public ResponseEntity<ExceptionResponse> handleEmptyFileException(EmptyFileException e){
-        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(new ExceptionResponse(e.getMessage()));
+    @ExceptionHandler(Exception.class)
+    public ResponseEntity<ExceptionResponse> handleUnknownCheckedException(Exception e){
+        log.error("Пойман неизвестный проверяемый exception, ", e.getMessage());
+        return ResponseEntity.status(500).body(new ExceptionResponse(e.getMessage()));
     }
 
 }

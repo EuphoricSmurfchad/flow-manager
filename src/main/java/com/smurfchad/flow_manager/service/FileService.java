@@ -76,7 +76,7 @@ public class FileService {
                     .toUriString();
         } catch (Exception e) {
             log.error("Ошибка при загрузке файла", e);
-            throw new UploadToMinioException(e);
+            throw new UploadToMinioException("Ошибка при загрузке файла", e);
         }
     }
 

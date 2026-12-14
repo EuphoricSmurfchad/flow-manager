@@ -9,7 +9,7 @@ import org.apache.kafka.common.config.TopicConfig;
 import org.apache.kafka.common.serialization.ByteArraySerializer;
 import org.apache.kafka.common.serialization.Serializer;
 import org.apache.kafka.common.serialization.StringSerializer;
-import org.springframework.beans.factory.annotation.Qualifier;
+
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.kafka.autoconfigure.KafkaProperties;
 import org.springframework.context.annotation.Bean;
@@ -32,11 +32,8 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 public class KafkaConfig {
 
-    public static final String FILE_CONVERSION_REQUEST_TOPIC = "${app.kafka.topics.file-conversion-request}";
-    public static final String FILE_CONVERSION_RESPONSE_TOPIC = "${app.kafka.topics.file-conversion-response}";
-
     @Bean
-    public NewTopic fileConversionRequestTopic(@Value(FILE_CONVERSION_REQUEST_TOPIC) String topicName) {
+    public NewTopic fileConversionRequestTopic(@Value("${app.kafka.topics.file-conversion-request}") String topicName) {
         return TopicBuilder.name(topicName)
                 .partitions(3)
                 .replicas(3)
@@ -46,7 +43,8 @@ public class KafkaConfig {
     }
 
     @Bean
-    public NewTopic fileConversionResponseTopic(@Value(FILE_CONVERSION_RESPONSE_TOPIC) String topicName) {
+    public NewTopic fileConversionResponseTopic(
+            @Value("${app.kafka.topics.file-conversion-response}") String topicName) {
         return TopicBuilder.name(topicName)
                 .partitions(3)
                 .replicas(3)
@@ -56,7 +54,7 @@ public class KafkaConfig {
     }
 
     @Bean
-    public KafkaTemplate<Object, Object> dltKafkaTemplate(KafkaProperties kafkaProperties) {
+    public DefaultErrorHandler errorHandler(KafkaProperties kafkaProperties) {
         Map<String, Object> props = kafkaProperties.buildProducerProperties();
 
         Map<Class<?>, Serializer<?>> keySerializers = new LinkedHashMap<>();
@@ -73,13 +71,8 @@ public class KafkaConfig {
 
         DefaultKafkaProducerFactory<Object, Object> dltPf = new DefaultKafkaProducerFactory<>(props, keySerializer,
                 valueSerializer);
-        return new KafkaTemplate<>(dltPf);
-    }
 
-    @Bean
-    public DefaultErrorHandler errorHandler(
-            @Qualifier("dltKafkaTemplate") KafkaTemplate<Object, Object> template) {
-        DeadLetterPublishingRecoverer recoverer = new DeadLetterPublishingRecoverer(template);
+        DeadLetterPublishingRecoverer recoverer = new DeadLetterPublishingRecoverer(new KafkaTemplate<>(dltPf));
         return new DefaultErrorHandler((record, ex) -> {
             log.error("Отправка в DLT. Topic: {}, partition: {}, offset: {}, причина: {}",
                     record.topic(), record.partition(), record.offset(), ex.getMessage(), ex);
@@ -89,7 +82,7 @@ public class KafkaConfig {
     }
 
     @Bean
-    public NewTopic fileConversionDltTopic(@Value(FILE_CONVERSION_RESPONSE_TOPIC) String topicName) {
+    public NewTopic fileConversionDltTopic(@Value("${app.kafka.topics.file-conversion-response}") String topicName) {
         return TopicBuilder.name(topicName + "-dlt")
                 .partitions(3)
                 .replicas(3)

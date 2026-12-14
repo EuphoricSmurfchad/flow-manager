@@ -6,17 +6,20 @@ import java.util.UUID;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.kafka.core.KafkaTemplate;
-import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.kafka.support.SendResult;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import com.smurfchad.flow_manager.config.KafkaConfig;
 import com.smurfchad.flow_manager.db.entity.FileEntity;
 import com.smurfchad.flow_manager.db.entity.FileStatus;
 import com.smurfchad.flow_manager.db.entity.Outbox;
+import com.smurfchad.flow_manager.db.entity.OutboxStatus;
 import com.smurfchad.flow_manager.db.repository.FileEntityRepository;
 import com.smurfchad.flow_manager.db.repository.OutboxRepository;
 import com.smurfchad.flow_manager.event.FileConversionEvent;
+
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
 
 import lombok.extern.slf4j.Slf4j;
 
@@ -31,7 +34,7 @@ public class FileRequestService {
 
     public FileRequestService(FileEntityRepository fileEntityRepository,
             KafkaTemplate<Object, Object> kafkaTemplate,
-            @Value(KafkaConfig.FILE_CONVERSION_REQUEST_TOPIC) String topic,
+            @Value("${app.kafka.topics.file-conversion-request}") String topic,
             OutboxRepository outboxRepository) {
         this.fileEntityRepository = fileEntityRepository;
         this.kafkaTemplate = kafkaTemplate;
@@ -55,26 +58,38 @@ public class FileRequestService {
         return entity;
     }
 
-    @Scheduled(fixedDelay = 10000)
-    @Transactional
-    public void processOutboxEvents(){
-        List<Outbox> events = outboxRepository.findAllUnpublishedEvents();
-        if (events.isEmpty()){
-            return;
-        }
-        List<Outbox> processedEvents = events.stream()
-                .peek(this::send)
-                .peek(event -> event.setPublishedAt(LocalDateTime.now()))
-                .toList();
-        outboxRepository.saveAll(processedEvents);
+
+    private CompletableFuture<SendResult<Object, Object>> send(Outbox outbox) {
+        FileConversionEvent fileConversionEvent = new FileConversionEvent(
+                outbox.getEventId(),
+                outbox.getUrl());
+        return kafkaTemplate.send(topic, fileConversionEvent.eventId().toString(), fileConversionEvent);
     }
 
-    private void send(Outbox outbox){
-        FileConversionEvent fileConversionEvent = new FileConversionEvent(
-            outbox.getEventId(),
-            outbox.getUrl()
-        );
-        kafkaTemplate.send(topic, fileConversionEvent.eventId().toString(), fileConversionEvent);
+    @Transactional(readOnly = true)
+    public List<Outbox> findAllByStatusNew(){
+        return outboxRepository.findAllByStatus(OutboxStatus.NEW);
     }
+
+    @Transactional
+    public void sendAllUnpublishedEvents(List<Outbox> events){
+        for (Outbox event : events) {
+            try {
+                this.send(event).get(5, TimeUnit.SECONDS);
+                event.markPublished(LocalDateTime.now());
+                log.info("Событие с id {} отправлено", event.getEventId());
+            } catch (Exception e) {
+                log.error("Ошибка отправки в outbox, id = {}, попытка", 
+                    event.getEventId(),
+                    event.getRetryCount() + 1,
+                    e
+                );
+                event.markFailed();
+            }
+        }
+        outboxRepository.saveAll(events);
+    }
+
+
 
 }
