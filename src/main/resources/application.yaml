@@ -1,10 +1,10 @@
 server:
-  port: 0
+  port: 8082
 spring:
   application:
     name: flow-manager
   kafka:
-    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092,localhost:9094,localhost:9096}
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
     consumer:
       group-id: flow-manager
       auto-offset-reset: earliest
@@ -50,6 +50,8 @@ app:
   kafka:
     topics:
       file-conversion-request: "file-conversion-request"
+      partitions: 1
+      replicas: 1
       file-conversion-response: "file-conversion-response"
 eureka:
   client:
