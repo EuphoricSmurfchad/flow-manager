@@ -38,8 +38,15 @@ spring:
         dialect: org.hibernate.dialect.PostgreSQLDialect
   servlet:
     multipart:
-      max-file-size: 20MB
-      max-request-size: 20MB
+      max-file-size: 200MB
+      max-request-size: 200MB
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:redis}
+      timeout: 2s
+
 minio:
   endpoint: ${MINIO_ENDPOINT:http://localhost:9000}
   bucket: ${MINIO_BUCKET:bucket}
