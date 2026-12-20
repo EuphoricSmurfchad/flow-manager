@@ -59,6 +59,18 @@ public class KafkaConfig {
         }
 
         @Bean
+        public NewTopic clearCacheTopic(
+                        @Value("${app.kafka.topics.partitions}") Integer countPartitions,
+                        @Value("${app.kafka.topics.replicas}") Integer countReplicas) {
+                return TopicBuilder.name("clear-cache-topic")
+                                .partitions(countPartitions)
+                                .replicas(countReplicas)
+                                .config(TopicConfig.RETENTION_MS_CONFIG, "86400000")
+                                .config(TopicConfig.RETENTION_BYTES_CONFIG, "524288000")
+                                .build();
+        }
+
+        @Bean
         public DefaultErrorHandler errorHandler(KafkaProperties kafkaProperties) {
                 Map<String, Object> props = kafkaProperties.buildProducerProperties();
 
