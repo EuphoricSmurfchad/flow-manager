@@ -43,4 +43,10 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(404).body(new ExceptionResponse(e.getMessage()));
     }
 
+    @ExceptionHandler(SubscriptionAccessException.class)
+    public ResponseEntity<ExceptionResponse> handleSubscriptionAccessException(SubscriptionAccessException e){
+        log.error("Пойман SubscriptionAccessException, ", e.getCause());
+        return ResponseEntity.status(400).body(new ExceptionResponse(e.getMessage()));
+    } 
+
 }
