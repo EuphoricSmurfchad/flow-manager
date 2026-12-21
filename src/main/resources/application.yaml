@@ -60,6 +60,7 @@ app:
       partitions: 1
       replicas: 1
       file-conversion-response: "file-conversion-response"
+      clear-cache-topic: "clear-cache-topic"
 eureka:
   client:
     service-url:

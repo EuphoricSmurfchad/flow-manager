@@ -1,11 +1,10 @@
 package com.smurfchad.flow_manager.consumer;
 
-import org.springframework.cache.Cache;
-import org.springframework.cache.CacheManager;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.stereotype.Component;
 
 import com.smurfchad.flow_manager.event.ClearCacheEvent;
+import com.smurfchad.flow_manager.util.ClearCacheUtil;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -15,14 +14,11 @@ import lombok.extern.slf4j.Slf4j;
 @RequiredArgsConstructor
 public class ClearCacheListener {
 
-    private final CacheManager cacheManager;
+    private final ClearCacheUtil clearCacheUtil;
 
-    @KafkaListener(topics = "clear-cache-topic")
-    public void handleClearCacheEvent(ClearCacheEvent event){
-        Cache cache = cacheManager.getCache("users");
-        if (cache != null){
-            cache.evictIfPresent(event.login().trim().toLowerCase());
-        }
+    @KafkaListener(topics = "${app.kafka.topics.clear-cache-topic}")
+    public void handleClearCacheEvent(ClearCacheEvent event) {
+        clearCacheUtil.clear(event);
+        log.info("Очищен кэш по ключу {}", event.login());
     }
-
 }

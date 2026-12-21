@@ -59,15 +59,14 @@ public class FileService {
         if (file.isEmpty()) {
             throw new EmptyFileException("Пустой файл");
         }
-        log.info("Проброшен логин пользователя {}", login);
         UserDto userDto = subscriptionClient.getUser(login);
         log.info("Получен пользователь из сервиса подписок {}, {}, {}",
                 userDto.email(), userDto.subscriptionType(), userDto.endTime());
-        if ((userDto.endTime().isAfter(LocalDateTime.now()) && userDto.subscriptionType().equals(SubscriptionType.PAID))
-                || userDto.subscriptionType().equals(SubscriptionType.FREE)) {
-            if (file.getSize() >= 100L * 1024 * 1024) {
-                throw new SubscriptionAccessException("Большой размер файла для данной подписки");
-            }
+        boolean isFree = userDto.subscriptionType().equals(SubscriptionType.FREE);
+        boolean isPaidExpired = userDto.subscriptionType().equals(SubscriptionType.PAID)
+                && !userDto.endTime().isAfter(LocalDateTime.now());
+        if ((isFree || isPaidExpired) && file.getSize() >= 100L * 1024 * 1024) {
+            throw new SubscriptionAccessException("Большой размер файла для данной подписки");
         }
         UUID fileId = UUID.randomUUID();
         String objectName = fileId + "-" + file.getOriginalFilename();
